@@ -2,7 +2,7 @@
   "name": "ryzhify",
   "private": true,
   "version": "0.0.0",
-  "homepage": "https://github.com/desie2610/Ryzhify",
+  "homepage": "https://github.com/desie2610/Rizhify",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
