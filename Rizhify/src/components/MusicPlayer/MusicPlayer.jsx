@@ -24,6 +24,20 @@ const formatTrackCount = (count) => {
   return `${count} ${word}`
 }
 
+const splitTrackName = (name) => {
+  const match = name.match(/^(.+?)\s+(?:-|–|—)\s+(.+)$/)
+  return match
+    ? { artist: match[1].trim(), title: match[2].trim() }
+    : { artist: name, title: name }
+}
+
+const getTrackArtist = (track) => {
+  if (track.artist?.trim()) return track.artist.trim()
+  return splitTrackName(track.title).artist
+}
+
+const getTrackTitle = (track) => splitTrackName(track.title).title
+
 const Icon = ({ name, size = 20 }) => {
   const paths = {
     home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-7h6v7" /></>,
@@ -100,12 +114,57 @@ function MusicPlayer() {
     const normalizedQuery = searchQuery.trim().toLocaleLowerCase()
 
     return normalizedQuery
-      ? playlistTracks.filter((track) => track.title.toLocaleLowerCase().includes(normalizedQuery))
+      ? playlistTracks.filter((track) => (
+          getTrackTitle(track).toLocaleLowerCase().includes(normalizedQuery)
+          || getTrackArtist(track).toLocaleLowerCase().includes(normalizedQuery)
+        ))
       : playlistTracks
   }, [activePlaylist, searchQuery, tracks])
 
   useEffect(() => {
     tracksRef.current = tracks
+  }, [tracks])
+
+  useEffect(() => {
+    const pendingAudios = []
+    const tracksWithoutDuration = tracks.filter((track) => (
+      !Number.isFinite(track.duration) || track.duration <= 0
+    ))
+
+    tracksWithoutDuration.forEach((track) => {
+      if (!track.url) return
+
+      const audio = document.createElement('audio')
+      audio.preload = 'metadata'
+
+      const cleanUp = () => {
+        audio.removeAttribute('src')
+        audio.load()
+      }
+
+      audio.onloadedmetadata = () => {
+        const duration = audio.duration
+        if (Number.isFinite(duration) && duration > 0) {
+          setTracks((existingTracks) => existingTracks.map((item) => (
+            item.id === track.id ? { ...item, duration } : item
+          )))
+        }
+        cleanUp()
+      }
+
+      audio.onerror = cleanUp
+      audio.src = track.url
+      pendingAudios.push(audio)
+    })
+
+    return () => {
+      pendingAudios.forEach((audio) => {
+        audio.onloadedmetadata = null
+        audio.onerror = null
+        audio.removeAttribute('src')
+        audio.load()
+      })
+    }
   }, [tracks])
 
   useEffect(() => {
@@ -242,14 +301,20 @@ function MusicPlayer() {
       return
     }
 
-    const newTracks = audioFiles.map((file) => ({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      title: file.name.replace(/\.mp3$/i, '').replace(/[_-]+/g, ' '),
-      fileName: file.name,
-      blob: file,
-      url: URL.createObjectURL(file),
-      duration: 0,
-    }))
+    const newTracks = audioFiles.map((file) => {
+      const title = file.name.replace(/\.mp3$/i, '').replace(/[_]+/g, ' ')
+      const trackName = splitTrackName(title)
+
+      return {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        title: trackName.title,
+        artist: trackName.artist,
+        fileName: file.name,
+        blob: file,
+        url: URL.createObjectURL(file),
+        duration: 0,
+      }
+    })
     setTracks((existingTracks) => [...existingTracks, ...newTracks])
     setActiveView('all')
     setFeedback(`Добавлено треков: ${newTracks.length}`)
@@ -291,6 +356,7 @@ function MusicPlayer() {
 
   const playTrack = (track) => {
     setPlaybackError('')
+    setCurrentTime(0)
     setCurrentTrackId(track.id)
     setIsPlaying(true)
   }
@@ -401,7 +467,7 @@ function MusicPlayer() {
         ...playlist,
         trackIds: playlist.trackIds.filter((trackId) => trackId !== track.id),
       })))
-      setFeedback(`Трек «${track.title}» удалён из медиатеки`)
+      setFeedback(`Трек «${getTrackTitle(track)}» удалён из медиатеки`)
     }
 
     setConfirmAction(null)
@@ -414,6 +480,11 @@ function MusicPlayer() {
   }
 
   const title = activePlaylist ? activePlaylist.name : 'Все треки'
+  const trackDuration = currentTrack?.duration || 0
+  const progressPercent = trackDuration > 0
+    ? Math.min(100, (currentTime / trackDuration) * 100)
+    : 0
+  const volumePercent = volume * 100
 
   const installApp = async () => {
     if (!installPrompt) return
@@ -437,7 +508,7 @@ function MusicPlayer() {
         <S.Sidebar>
           <S.Brand>
             <S.BrandMark><Icon name="music" size={22} /></S.BrandMark>
-            <span>rhythm<span className="brand-dot">.</span></span>
+            <span>Ryzhify</span>
           </S.Brand>
 
           <S.Navigation aria-label="Основная навигация">
@@ -448,24 +519,6 @@ function MusicPlayer() {
               <Icon name="search" />Поиск
             </S.NavButton>
           </S.Navigation>
-
-          <S.LibraryHeading>
-            <S.LibraryTitle><Icon name="library" /> Ваша медиатека</S.LibraryTitle>
-            <S.IconButton aria-label="Создать плейлист" title="Создать плейлист" onClick={() => openPlaylistModal()}>
-              <Icon name="plus" />
-            </S.IconButton>
-          </S.LibraryHeading>
-
-          <S.LibraryActions>
-            <S.LibraryAction onClick={() => fileInputRef.current?.click()}>
-              <S.ActionIcon><Icon name="plus" size={18} /></S.ActionIcon>
-              <span><strong>Добавить музыку</strong><small>Загрузить MP3 с устройства</small></span>
-            </S.LibraryAction>
-            <S.LibraryAction onClick={() => openPlaylistModal()}>
-              <S.ActionIcon $purple><Icon name="music" size={18} /></S.ActionIcon>
-              <span><strong>Создать плейлист</strong><small>Собери свою коллекцию</small></span>
-            </S.LibraryAction>
-          </S.LibraryActions>
 
           <S.PlaylistList aria-label="Ваши плейлисты">
             <S.PlaylistItem $active={activeView === 'all'} onClick={() => setActiveView('all')}>
@@ -500,10 +553,6 @@ function MusicPlayer() {
 
         <S.MainColumn>
           <S.Topbar>
-            <S.HistoryButtons>
-              <S.RoundButton aria-label="Назад" disabled><span>‹</span></S.RoundButton>
-              <S.RoundButton aria-label="Вперёд" disabled><span>›</span></S.RoundButton>
-            </S.HistoryButtons>
             <S.TopbarRight>
               <S.NetworkStatus
                 $online={isOnline}
@@ -522,7 +571,6 @@ function MusicPlayer() {
               <S.UploadButton aria-label="Добавить треки" onClick={() => fileInputRef.current?.click()}>
                 <Icon name="plus" size={17} /> Добавить треки
               </S.UploadButton>
-              <S.Avatar title="Ваш профиль">М</S.Avatar>
             </S.TopbarRight>
           </S.Topbar>
 
@@ -607,7 +655,7 @@ function MusicPlayer() {
                     onContextMenu={(event) => handleTrackContextMenu(event, track)}
                     tabIndex={0}
                     role="button"
-                    aria-label={`Воспроизвести ${track.title}`}
+                    aria-label={`Воспроизвести ${getTrackTitle(track)} — ${getTrackArtist(track)}`}
                   >
                     <S.TrackNumber>
                       {currentTrackId === track.id && isPlaying
@@ -616,12 +664,12 @@ function MusicPlayer() {
                     </S.TrackNumber>
                     <S.TrackName $active={currentTrackId === track.id}>
                       <S.TrackArt $tone={index % 4}><Icon name="music" size={17} /></S.TrackArt>
-                      <span><strong>{track.title}</strong><small>Моя музыка</small></span>
+                      <span><strong>{getTrackTitle(track)}</strong><small>{getTrackArtist(track)}</small></span>
                     </S.TrackName>
                     <S.TrackFile>{track.fileName}</S.TrackFile>
                     <S.TrackDuration>{formatTime(track.duration)}</S.TrackDuration>
                     <S.TrackMore
-                      aria-label={`Действия с треком ${track.title}`}
+                      aria-label={`Действия с треком ${getTrackTitle(track)} — ${getTrackArtist(track)}`}
                       title="Добавить в плейлист или удалить"
                       onClick={(event) => {
                         event.stopPropagation()
@@ -653,7 +701,7 @@ function MusicPlayer() {
             {currentTrack ? (
               <>
                 <S.TrackArt $tone={tracks.indexOf(currentTrack) % 4} $large><Icon name="music" size={20} /></S.TrackArt>
-                <span><strong>{currentTrack.title}</strong><small>Моя музыка</small></span>
+                <span><strong>{getTrackTitle(currentTrack)}</strong><small>{getTrackArtist(currentTrack)}</small></span>
               </>
             ) : (
               <>
@@ -693,9 +741,11 @@ function MusicPlayer() {
                 aria-label="Позиция воспроизведения"
                 type="range"
                 min="0"
-                max={currentTrack?.duration || 0}
-                value={Math.min(currentTime, currentTrack?.duration || 0)}
-                disabled={!currentTrack?.duration}
+                max={trackDuration || 1}
+                step="0.1"
+                value={Math.min(currentTime, trackDuration || 1)}
+                disabled={!trackDuration}
+                style={{ '--range-progress': `${progressPercent}%` }}
                 onChange={(event) => {
                   const newTime = Number(event.target.value)
                   setCurrentTime(newTime)
@@ -715,6 +765,7 @@ function MusicPlayer() {
               max="1"
               step="0.01"
               value={volume}
+              style={{ '--range-progress': `${volumePercent}%` }}
               onChange={(event) => setVolume(Number(event.target.value))}
             />
           </S.VolumeControl>
@@ -735,6 +786,12 @@ function MusicPlayer() {
           ref={audioRef}
           src={currentTrack?.url}
           onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+          onDurationChange={(event) => {
+            const duration = event.currentTarget.duration
+            if (currentTrack && Number.isFinite(duration)) {
+              updateTrackDuration(currentTrack.id, duration)
+            }
+          }}
           onLoadedMetadata={(event) => {
             if (currentTrack) updateTrackDuration(currentTrack.id, event.currentTarget.duration)
           }}

@@ -2,11 +2,11 @@ import { createGlobalStyle, css, styled } from 'styled-components'
 
 const coverTone = (tone) => {
   const tones = {
-    all: 'linear-gradient(145deg, #39d98a, #08754b)',
-    0: 'linear-gradient(145deg, #ff8765, #b83d7a)',
-    1: 'linear-gradient(145deg, #9b7cfb, #4246a5)',
-    2: 'linear-gradient(145deg, #53c9c4, #176b84)',
-    3: 'linear-gradient(145deg, #f3bb62, #cc5d32)',
+    all: 'linear-gradient(145deg, #d9dde2, #626a73)',
+    0: 'linear-gradient(145deg, #eef0f2, #777e87)',
+    1: 'linear-gradient(145deg, #cfd4da, #454b52)',
+    2: 'linear-gradient(145deg, #bfc5cc, #696f78)',
+    3: 'linear-gradient(145deg, #f4f5f6, #4a5058)',
   }
   return tones[tone] || tones.all
 }
@@ -16,12 +16,12 @@ const rangeTrack = css`
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background: #45454a;
+  background: linear-gradient(to right, #fff 0%, #fff var(--range-progress, 0%), #55555a var(--range-progress, 0%), #55555a 100%);
   cursor: pointer;
   accent-color: #fff;
 
   &:hover {
-    background: linear-gradient(to right, #fff 0%, #fff var(--range-progress, 50%), #55555a var(--range-progress, 50%), #55555a 100%);
+    background: linear-gradient(to right, #fff 0%, #fff var(--range-progress, 0%), #55555a var(--range-progress, 0%), #55555a 100%);
   }
 
   &::-webkit-slider-thumb {
@@ -65,6 +65,14 @@ export const GlobalStyle = createGlobalStyle`
     margin: 0;
   }
 
+  @media (max-width: 620px) {
+    html, body, #root {
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+  }
+
   body {
     color: #f5f5f6;
     background: #09090c;
@@ -83,13 +91,13 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   button:focus-visible, input:focus-visible, [role="button"]:focus-visible {
-    outline: 2px solid #43e89b;
+    outline: 2px solid #d6dae0;
     outline-offset: 3px;
   }
 
   ::selection {
-    color: #09140e;
-    background: #43e89b;
+    color: #17191c;
+    background: #d6dae0;
   }
 `
 
@@ -103,7 +111,7 @@ export const AppShell = styled.div`
   grid-template-columns: 248px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) 88px;
   background:
-    radial-gradient(ellipse at 75% -8%, rgba(87, 105, 121, 0.13), transparent 35%),
+    radial-gradient(ellipse at 75% -8%, rgba(205, 211, 219, 0.10), transparent 38%),
     #09090c;
 
   @media (max-width: 900px) {
@@ -111,7 +119,8 @@ export const AppShell = styled.div`
   }
 
   @media (max-width: 620px) {
-    min-height: 500px;
+    min-height: 0;
+    height: 100dvh;
     padding: 5px;
     gap: 5px;
     grid-template-columns: 62px minmax(0, 1fr);
@@ -130,7 +139,8 @@ export const Sidebar = styled.aside`
 
   @media (max-width: 620px) {
     align-items: center;
-    padding: 15px 6px 8px;
+    justify-content: center;
+    padding: 15px 0 8px;
   }
 `
 
@@ -145,12 +155,16 @@ export const Brand = styled.div`
   letter-spacing: -1.2px;
 
   .brand-dot {
-    color: #43e89b;
+    color: #d7dbe1;
   }
 
   @media (max-width: 620px) {
+    width: 50px;
+    min-width: 50px;
+    margin-inline: auto;
     justify-content: center;
-    padding: 0 0 24px;
+    padding: 0;
+    margin-bottom: 16px;
     font-size: 0;
   }
 `
@@ -162,8 +176,8 @@ export const BrandMark = styled.div`
   flex: 0 0 auto;
   place-items: center;
   border-radius: 11px;
-  color: #0a110d;
-  background: #43e89b;
+  color: #17191c;
+  background: linear-gradient(145deg, #f1f3f5, #9da4ad);
 `
 
 export const Navigation = styled.nav`
@@ -172,6 +186,15 @@ export const Navigation = styled.nav`
   padding-bottom: 27px;
   border-bottom: 1px solid #252529;
   width: 100%;
+
+  @media (max-width: 620px) {
+    width: 50px;
+    min-width: 50px;
+    margin-inline: auto;
+    place-items: center;
+    padding-bottom: 10px;
+    border-bottom: 0;
+  }
 `
 
 export const NavButton = styled.button`
@@ -197,16 +220,23 @@ export const NavButton = styled.button`
 
   svg {
     flex: 0 0 auto;
-    color: ${({ $active }) => ($active ? '#43e89b' : 'currentColor')};
+    color: ${({ $active }) => ($active ? '#dce0e5' : 'currentColor')};
   }
 
   @media (max-width: 620px) {
+    position: relative;
+    width: 50px;
     justify-content: center;
+    align-items: center;
     padding: 0;
     font-size: 0;
     svg {
       width: 22px;
       height: 22px;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
     }
   }
 `
@@ -318,7 +348,7 @@ export const ActionIcon = styled.div`
   place-items: center;
   border-radius: 7px;
   color: ${({ $purple }) => ($purple ? '#fff' : '#151516')};
-  background: ${({ $purple }) => ($purple ? '#5741a3' : '#43e89b')};
+  background: ${({ $purple }) => ($purple ? '#575d65' : 'linear-gradient(145deg, #eef0f2, #969da6)')};
 `
 
 export const PlaylistList = styled.div`
@@ -329,6 +359,13 @@ export const PlaylistList = styled.div`
   flex: 1;
   overflow: auto;
   padding: 2px 3px;
+
+  @media (max-width: 620px) {
+    width: 100%;
+    max-width: 50px;
+    margin-inline: auto;
+    padding: 4px 0 0;
+  }
 
   &::-webkit-scrollbar {
     width: 5px;
@@ -397,9 +434,12 @@ export const PlaylistItem = styled.button`
   }
 
   @media (max-width: 620px) {
+    width: 50px;
+    height: 52px;
     flex: 0 0 auto;
     justify-content: center;
-    padding: 6px 0;
+    align-items: center;
+    padding: 0;
     & > span:last-child {
       display: none;
     }
@@ -447,6 +487,14 @@ export const PlaylistCover = styled.div`
   border-radius: ${({ $small }) => ($small ? '5px' : '6px')};
   color: rgba(255, 255, 255, 0.92);
   background: ${({ $tone }) => coverTone($tone)};
+
+  @media (max-width: 620px) {
+    width: 32px;
+    height: 32px;
+    border-radius: 0;
+    color: #e4e6e9;
+    background: transparent;
+  }
 `
 
 export const SidebarFooter = styled.div`
@@ -474,19 +522,34 @@ export const Topbar = styled.header`
   height: 64px;
   flex: 0 0 auto;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 0 28px;
   background: rgba(17, 17, 20, 0.66);
 
   @media (max-width: 620px) {
     height: 54px;
-    padding: 0 14px;
+    padding: 0 12px;
+  }
+
+  @media (max-width: 360px) {
+    height: 50px;
+    padding: 0 8px;
   }
 `
 
 export const HistoryButtons = styled.div`
   display: flex;
   gap: 8px;
+
+  @media (max-width: 360px) {
+    gap: 4px;
+
+    button {
+      width: 26px;
+      height: 26px;
+      font-size: 23px;
+    }
+  }
 `
 
 export const RoundButton = styled.button`
@@ -522,7 +585,7 @@ export const NetworkStatus = styled.div`
   display: flex;
   align-items: center;
   gap: 7px;
-  color: ${({ $online }) => ($online ? '#a4a4ab' : '#f0a3a3')};
+  color: ${({ $online }) => ($online ? '#57dc8c' : '#8f9298')};
   font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
@@ -531,13 +594,13 @@ export const NetworkStatus = styled.div`
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: ${({ $online }) => ($online ? '#43e89b' : '#e16e70')};
-    box-shadow: 0 0 10px ${({ $online }) => ($online ? 'rgba(67, 232, 155, .3)' : 'rgba(225, 110, 112, .3)')};
+    background: ${({ $online }) => ($online ? '#43e89b' : '#777a80')};
+    box-shadow: 0 0 10px ${({ $online }) => ($online ? 'rgba(67, 232, 155, .35)' : 'rgba(119, 122, 128, .2)')};
   }
 
   @media (max-width: 620px) {
-    gap: 0;
-    font-size: 0;
+    gap: 5px;
+    font-size: 9px;
 
     span {
       width: 8px;
@@ -552,17 +615,17 @@ export const InstallButton = styled.button`
   align-items: center;
   gap: 6px;
   padding: 0 12px;
-  border: 1px solid rgba(67, 232, 155, 0.35);
+  border: 1px solid rgba(210, 214, 220, 0.35);
   border-radius: 999px;
-  color: #43e89b;
-  background: rgba(67, 232, 155, 0.08);
+  color: #d7dbe1;
+  background: rgba(210, 214, 220, 0.08);
   font-size: 11px;
   font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
 
   &:hover {
-    background: rgba(67, 232, 155, 0.15);
+    background: rgba(210, 214, 220, 0.15);
   }
 
   @media (max-width: 420px) {
@@ -595,7 +658,7 @@ export const UploadButton = styled.button`
   }
 
   svg {
-    color: #43e89b;
+    color: #d8dde3;
   }
 
   @media (max-width: 620px) {
@@ -605,24 +668,21 @@ export const UploadButton = styled.button`
   }
 
   @media (max-width: 420px) {
+    position: relative;
+    display: block;
     width: 31px;
-    justify-content: center;
+    height: 31px;
     padding: 0;
     font-size: 0;
-  }
-`
 
-export const Avatar = styled.div`
-  display: grid;
-  width: 31px;
-  height: 31px;
-  place-items: center;
-  border: 2px solid #313137;
-  border-radius: 50%;
-  color: #fafafa;
-  background: #5741a3;
-  font-size: 12px;
-  font-weight: 700;
+    svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      margin: 0;
+      transform: translate(-50%, -50%);
+    }
+  }
 `
 
 export const Content = styled.div`
@@ -641,7 +701,12 @@ export const Content = styled.div`
   }
 
   @media (max-width: 620px) {
-    padding: 4px 14px 28px;
+    padding: 4px 10px 18px;
+  }
+
+  @media (max-width: 360px) {
+    padding-right: 7px;
+    padding-left: 7px;
   }
 `
 
@@ -687,13 +752,19 @@ export const Hero = styled.section`
   background: ${({ $isPlaylist }) => (
     $isPlaylist
       ? 'linear-gradient(135deg, rgba(87, 65, 163, .52), rgba(32, 29, 45, .22) 70%), linear-gradient(#292633, #17171b)'
-      : 'linear-gradient(135deg, rgba(34, 111, 77, .54), rgba(33, 54, 46, .22) 72%), linear-gradient(#242a27, #17171b)'
+      : 'linear-gradient(135deg, rgba(176, 182, 190, .34), rgba(91, 96, 103, .18) 72%), linear-gradient(#292b2f, #17171b)'
   )};
 
   @media (max-width: 620px) {
     min-height: 155px;
     gap: 14px;
     padding: 18px 14px;
+  }
+
+  @media (max-width: 360px) {
+    min-height: 142px;
+    gap: 10px;
+    padding: 14px 10px;
   }
 `
 
@@ -711,6 +782,11 @@ export const HeroCover = styled.div`
   @media (max-width: 620px) {
     width: 98px;
     height: 98px;
+  }
+
+  @media (max-width: 360px) {
+    width: 76px;
+    height: 76px;
   }
 `
 
@@ -759,6 +835,27 @@ export const HeroInfo = styled.div`
       font-size: 10px;
     }
   }
+
+  @media (max-width: 360px) {
+    h1 {
+      margin-bottom: 5px;
+      font-size: 20px;
+    }
+
+    .eyebrow {
+      margin-bottom: 5px;
+      font-size: 9px;
+    }
+
+    p {
+      font-size: 9px;
+    }
+
+    .hero-count {
+      margin-top: 7px;
+      font-size: 9px;
+    }
+  }
 `
 
 export const TrackToolbar = styled.div`
@@ -766,6 +863,11 @@ export const TrackToolbar = styled.div`
   min-height: 86px;
   align-items: center;
   gap: 17px;
+
+  @media (max-width: 620px) {
+    min-height: 68px;
+    gap: 12px;
+  }
 `
 
 export const PlayButton = styled.button`
@@ -776,14 +878,14 @@ export const PlayButton = styled.button`
   place-items: center;
   border: 0;
   border-radius: 50%;
-  color: #0a110d;
-  background: #43e89b;
+  color: #17191c;
+  background: linear-gradient(145deg, #f1f3f5, #a3a9b1);
   cursor: pointer;
   transition: transform 140ms ease, background 140ms ease;
 
   &:hover {
     transform: scale(1.06);
-    background: #5af0aa;
+    background: #dfe3e8;
   }
 `
 
@@ -804,7 +906,7 @@ export const QuietAction = styled.button`
   }
 
   svg {
-    color: #43e89b;
+    color: #d8dde3;
   }
 `
 
@@ -886,7 +988,7 @@ export const TrackRow = styled.div`
   gap: 11px;
   padding: 0 10px;
   border-radius: 5px;
-  color: ${({ $active }) => ($active ? '#43e89b' : '#a5a5ac')};
+  color: ${({ $active }) => ($active ? '#dce1e7' : '#a5a5ac')};
   background: transparent;
   cursor: pointer;
   transition: background 120ms ease;
@@ -929,7 +1031,7 @@ export const TrackNumber = styled.span`
   .playing-bars i {
     width: 3px;
     border-radius: 2px;
-    background: #43e89b;
+    background: #dce1e7;
     animation: sound 650ms ease-in-out infinite alternate;
   }
 
@@ -961,7 +1063,7 @@ export const TrackName = styled.div`
   }
 
   strong {
-    color: ${({ $active }) => ($active ? '#43e89b' : '#f0f0f2')};
+    color: ${({ $active }) => ($active ? '#dce1e7' : '#f0f0f2')};
     font-size: 12px;
     font-weight: 570;
   }
@@ -1066,8 +1168,8 @@ export const EmptyIcon = styled.div`
   height: 54px;
   place-items: center;
   border-radius: 17px;
-  color: #43e89b;
-  background: rgba(67, 232, 155, 0.1);
+  color: #dce1e7;
+  background: rgba(210, 214, 220, 0.1);
 `
 
 export const EmptyUpload = styled.button`
@@ -1080,13 +1182,13 @@ export const EmptyUpload = styled.button`
   border: 0;
   border-radius: 999px;
   color: #08130d;
-  background: #43e89b;
+  background: linear-gradient(145deg, #eef0f2, #a4abb3);
   font-size: 11px;
   font-weight: 700;
   cursor: pointer;
 
   &:hover {
-    background: #5af0aa;
+    background: #e2e5e9;
   }
 `
 
@@ -1171,6 +1273,15 @@ export const ControlButtons = styled.div`
   align-items: center;
   justify-content: center;
   gap: clamp(8px, 1.6vw, 19px);
+
+  @media (max-width: 360px) {
+    gap: 7px;
+
+    button:first-child,
+    button:last-child {
+      display: none;
+    }
+  }
 `
 
 export const ControlButton = styled.button`
@@ -1179,7 +1290,7 @@ export const ControlButton = styled.button`
   height: 24px;
   place-items: center;
   border: 0;
-  color: ${({ $active }) => ($active ? '#43e89b' : '#a3a3aa')};
+  color: ${({ $active }) => ($active ? '#dce1e7' : '#a3a3aa')};
   background: transparent;
   cursor: pointer;
 
@@ -1316,7 +1427,7 @@ export const ContextItem = styled.button`
   }
 
   & > svg:last-child {
-    color: ${({ $danger }) => ($danger ? 'inherit' : '#43e89b')};
+    color: ${({ $danger }) => ($danger ? 'inherit' : '#dce1e7')};
   }
 `
 
@@ -1406,7 +1517,7 @@ export const ModalIcon = styled.div`
   place-items: center;
   border-radius: 12px;
   color: ${({ $danger }) => ($danger ? '#ff9a9a' : '#0b130e')};
-  background: ${({ $danger }) => ($danger ? 'rgba(222, 82, 82, .15)' : '#43e89b')};
+  background: ${({ $danger }) => ($danger ? 'rgba(222, 82, 82, .15)' : 'linear-gradient(145deg, #eef0f2, #a4abb3)')};
 `
 
 export const ConfirmModal = styled.div`
@@ -1486,7 +1597,7 @@ export const PlaylistNameInput = styled.input`
   }
 
   &:focus {
-    border-color: #43e89b;
+    border-color: #dce1e7;
     outline: 0;
   }
 `
@@ -1498,7 +1609,7 @@ export const CreateButton = styled.button`
   border: 0;
   border-radius: 999px;
   color: #09130d;
-  background: #43e89b;
+  background: linear-gradient(145deg, #eef0f2, #a4abb3);
   font-size: 12px;
   font-weight: 720;
   cursor: pointer;
@@ -1506,7 +1617,7 @@ export const CreateButton = styled.button`
 
   &:hover:not(:disabled) {
     transform: scale(1.015);
-    background: #5af0aa;
+    background: #e2e5e9;
   }
 
   &:disabled {

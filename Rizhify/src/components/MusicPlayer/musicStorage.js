@@ -88,8 +88,8 @@ const writeMusicLibrary = async (tracks, playlists) => {
 
     trackStore.clear()
     playlistStore.clear()
-    tracks.forEach(({ id, title, fileName, blob, duration }, position) => {
-      trackStore.put({ id, title, fileName, blob, duration, position })
+    tracks.forEach(({ id, title, artist, fileName, blob, duration }, position) => {
+      trackStore.put({ id, title, artist, fileName, blob, duration, position })
     })
     playlists.forEach((playlist, position) => playlistStore.put({ ...playlist, position }))
 
