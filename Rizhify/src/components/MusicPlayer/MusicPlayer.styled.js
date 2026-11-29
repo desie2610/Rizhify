@@ -241,6 +241,34 @@ export const NavButton = styled.button`
   }
 `
 
+export const NewsIndicator = styled.span`
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e7ebf0;
+  box-shadow: 0 0 8px 2px rgba(220, 225, 231, 0.62);
+  animation: news-glow 1.8s ease-in-out infinite;
+
+  @keyframes news-glow {
+    50% {
+      opacity: 0.45;
+      box-shadow: 0 0 3px 1px rgba(220, 225, 231, 0.35);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+
+  @media (max-width: 460px) {
+    top: 16px;
+    right: 16px;
+  }
+`
+
 export const LibraryHeading = styled.div`
   display: flex;
   align-items: center;
@@ -376,6 +404,49 @@ export const PlaylistList = styled.div`
   }
 `
 
+export const PlaylistHeading = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px 7px;
+  color: #85858e;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+
+  @media (max-width: 620px) {
+    justify-content: center;
+    padding: 10px 0 5px;
+
+    span {
+      display: none;
+    }
+  }
+`
+
+export const PlaylistCreateButton = styled.button`
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: #a4a4ab;
+  background: transparent;
+  cursor: pointer;
+
+  &:hover {
+    color: #fff;
+    background: #303035;
+  }
+
+  @media (max-width: 620px) {
+    width: 34px;
+    height: 34px;
+  }
+`
+
 export const PlaylistEntry = styled.div`
   display: flex;
   min-width: 0;
@@ -495,6 +566,14 @@ export const PlaylistCover = styled.div`
     color: #e4e6e9;
     background: transparent;
   }
+`
+
+export const CoverImage = styled.img`
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
 `
 
 export const SidebarFooter = styled.div`
@@ -951,7 +1030,7 @@ export const TrackHeader = styled.div`
   display: grid;
   min-height: 34px;
   align-items: center;
-  grid-template-columns: 34px minmax(150px, 1.6fr) minmax(100px, 1fr) 86px 30px;
+  grid-template-columns: 34px minmax(150px, 1fr) 86px 30px;
   gap: 11px;
   padding: 0 10px;
   border-bottom: 1px solid #303035;
@@ -962,15 +1041,12 @@ export const TrackHeader = styled.div`
   & > span:first-child {
     text-align: center;
   }
-  & > span:nth-child(4) {
+  & > span:nth-child(3) {
     text-align: right;
   }
 
   @media (max-width: 850px) {
     grid-template-columns: 28px minmax(125px, 1fr) 78px 30px;
-    & > span:nth-child(3) {
-      display: none;
-    }
   }
 
   @media (max-width: 460px) {
@@ -984,7 +1060,7 @@ export const TrackRow = styled.div`
   display: grid;
   min-height: 59px;
   align-items: center;
-  grid-template-columns: 34px minmax(150px, 1.6fr) minmax(100px, 1fr) 86px 30px;
+  grid-template-columns: 34px minmax(150px, 1fr) 86px 30px;
   gap: 11px;
   padding: 0 10px;
   border-radius: 5px;
@@ -1003,9 +1079,6 @@ export const TrackRow = styled.div`
 
   @media (max-width: 850px) {
     grid-template-columns: 28px minmax(125px, 1fr) 78px 30px;
-    & > span:nth-child(3) {
-      display: none;
-    }
   }
 
   @media (max-width: 460px) {
@@ -1094,18 +1167,6 @@ export const TrackArt = styled.div`
   border-radius: 4px;
   color: rgba(255, 255, 255, 0.92);
   background: ${({ $tone }) => coverTone($tone)};
-`
-
-export const TrackFile = styled.span`
-  overflow: hidden;
-  color: #929299;
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-
-  @media (max-width: 850px) {
-    display: none;
-  }
 `
 
 export const TrackDuration = styled.span`
@@ -1454,6 +1515,97 @@ export const ModalBackdrop = styled.div`
   backdrop-filter: blur(3px);
 `
 
+export const NewsPage = styled.section`
+  width: min(100%, 860px);
+  margin: 18px auto;
+`
+
+export const NewsHeader = styled.header`
+  margin-bottom: 24px;
+
+  > span {
+    color: #aeb4bc;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 8px 0;
+    color: #f5f5f6;
+    font-size: clamp(26px, 4vw, 36px);
+    letter-spacing: -0.04em;
+  }
+
+  p {
+    margin: 0;
+    color: #a4a4ac;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+`
+
+export const CurrentVersion = styled.div`
+  display: inline-flex;
+  margin-top: 13px;
+  padding: 7px 10px;
+  border: 1px solid #3c3c43;
+  border-radius: 999px;
+  color: #d7dbe1;
+  background: #202024;
+  font-size: 11px;
+  font-weight: 650;
+`
+
+export const NewsList = styled.div`
+  display: grid;
+  gap: 12px;
+`
+
+export const NewsArticle = styled.article`
+  position: relative;
+  padding: 20px;
+  border: 1px solid #33333a;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(205, 211, 219, 0.06), transparent 70%), #19191d;
+
+  h2 {
+    margin: 15px 0 8px;
+    color: #f2f2f4;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0;
+    color: #b2b2ba;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  @media (max-width: 460px) {
+    padding: 16px;
+  }
+`
+
+export const NewsArticleMeta = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #85858e;
+  font-size: 10px;
+`
+
+export const NewsVersion = styled.span`
+  padding: 5px 8px;
+  border: 1px solid #46464d;
+  border-radius: 999px;
+  color: #d7dbe1;
+  background: #242428;
+  font-weight: 650;
+`
+
 export const PlaylistModal = styled.form`
   position: relative;
   width: min(100%, 410px);
@@ -1477,7 +1629,7 @@ export const PlaylistModal = styled.form`
     line-height: 1.5;
   }
 
-  label {
+  label:not([for="playlist-cover"]) {
     display: block;
     margin-bottom: 7px;
     color: #dddde1;
@@ -1600,6 +1752,37 @@ export const PlaylistNameInput = styled.input`
     border-color: #dce1e7;
     outline: 0;
   }
+`
+
+export const CoverPicker = styled.label`
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 15px 0 0;
+  padding: 8px;
+  border: 1px solid #3b3b42;
+  border-radius: 7px;
+  color: #d7d7dc;
+  background: #242428;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms ease;
+
+  &:hover {
+    background: #303035;
+  }
+`
+
+export const CoverPreview = styled.div`
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 5px;
+  color: #aeb3ba;
+  background: #36363c;
 `
 
 export const CreateButton = styled.button`

@@ -2,6 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 import * as S from './MusicPlayer.styled.js'
 import { loadMusicLibrary, saveMusicLibrary } from './musicStorage.js'
+import appNews, { CURRENT_APP_VERSION } from './appNews.js'
+
+const NEWS_READ_KEY = 'ryzhify-news-last-read'
+const latestNewsId = appNews[0]?.id ?? ''
+const createId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
 const formatTime = (time) => {
   if (!Number.isFinite(time)) return '0:00'
@@ -42,8 +47,10 @@ const Icon = ({ name, size = 20 }) => {
   const paths = {
     home: <><path d="m3 10 9-7 9 7" /><path d="M5 9v11h14V9M9 20v-7h6v7" /></>,
     search: <><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></>,
+    news: <><path d="M5 4h14v16H5z" /><path d="M8 8h8M8 12h8M8 16h5" /></>,
     plus: <><path d="M12 5v14M5 12h14" /></>,
     library: <><path d="M4 4v16M9 4v16M14 5v14M19 6v12" /></>,
+    folder: <><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M3 9h18" /></>,
     play: <path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none" />,
     pause: <><path d="M8 5v14M16 5v14" /></>,
     next: <><path d="m5 5 10 7-10 7z" fill="currentColor" stroke="none" /><path d="M19 5v14" /></>,
@@ -57,6 +64,7 @@ const Icon = ({ name, size = 20 }) => {
     check: <path d="m5 12 4 4L19 6" />,
     trash: <><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /><path d="M10 11v5M14 11v5" /></>,
     install: <><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 19h14" /></>,
+    image: <><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><path d="m21 15-5-5L5 21" /></>,
   }
 
   return (
@@ -79,7 +87,17 @@ const Icon = ({ name, size = 20 }) => {
 function MusicPlayer() {
   const [tracks, setTracks] = useState([])
   const [playlists, setPlaylists] = useState([])
-  const [activeView, setActiveView] = useState('all')
+  const [hasUnreadNews, setHasUnreadNews] = useState(() => {
+    if (!latestNewsId) return false
+
+    try {
+      return window.localStorage.getItem(NEWS_READ_KEY) !== latestNewsId
+    } catch (error) {
+      console.error('Unable to read news state:', error)
+      return true
+    }
+  })
+  const [activeView, setActiveViewState] = useState('all')
   const [currentTrackId, setCurrentTrackId] = useState(null)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isShuffle, setIsShuffle] = useState(false)
@@ -90,6 +108,7 @@ function MusicPlayer() {
   const [searchQuery, setSearchQuery] = useState('')
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false)
   const [playlistName, setPlaylistName] = useState('')
+  const [playlistCover, setPlaylistCover] = useState('')
   const [pendingTrack, setPendingTrack] = useState(null)
   const [contextMenu, setContextMenu] = useState(null)
   const [confirmAction, setConfirmAction] = useState(null)
@@ -102,12 +121,15 @@ function MusicPlayer() {
   const [pwaError, setPwaError] = useState('')
   const audioRef = useRef(null)
   const fileInputRef = useRef(null)
+  const folderInputRef = useRef(null)
   const nameInputRef = useRef(null)
   const tracksRef = useRef(tracks)
 
   const currentTrack = tracks.find((track) => track.id === currentTrackId) ?? null
   const activePlaylist = playlists.find((playlist) => playlist.id === activeView)
   const visibleTracks = useMemo(() => {
+    if (activeView === 'news') return []
+
     const playlistTracks = activePlaylist
       ? tracks.filter((track) => activePlaylist.trackIds.includes(track.id))
       : tracks
@@ -119,7 +141,7 @@ function MusicPlayer() {
           || getTrackArtist(track).toLocaleLowerCase().includes(normalizedQuery)
         ))
       : playlistTracks
-  }, [activePlaylist, searchQuery, tracks])
+  }, [activePlaylist, activeView, searchQuery, tracks])
 
   useEffect(() => {
     tracksRef.current = tracks
@@ -287,7 +309,7 @@ function MusicPlayer() {
     })
   }, [])
 
-  const addFiles = (fileList) => {
+  const addFiles = (fileList, source = 'files') => {
     const selectedFiles = Array.from(fileList)
     if (!selectedFiles.length) return
 
@@ -297,7 +319,7 @@ function MusicPlayer() {
       || file.type === 'audio/mp3'
     ))
     if (!audioFiles.length) {
-      setFeedback('Выберите аудиофайл в формате MP3.')
+      setFeedback(source === 'folder' ? 'В выбранной папке MP3-файлы не найдены.' : 'Выберите аудиофайл в формате MP3.')
       return
     }
 
@@ -306,7 +328,7 @@ function MusicPlayer() {
       const trackName = splitTrackName(title)
 
       return {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        id: createId(),
         title: trackName.title,
         artist: trackName.artist,
         fileName: file.name,
@@ -316,15 +338,52 @@ function MusicPlayer() {
       }
     })
     setTracks((existingTracks) => [...existingTracks, ...newTracks])
-    setActiveView('all')
-    setFeedback(`Добавлено треков: ${newTracks.length}`)
+    navigateToView('all')
+    setFeedback(source === 'folder'
+      ? `Найдено MP3-файлов: ${newTracks.length}`
+      : `Добавлено треков: ${newTracks.length}`)
+  }
+
+  const openMusicFolder = () => {
+    const directoryInput = document.createElement('input')
+    if ('webkitdirectory' in directoryInput) {
+      folderInputRef.current?.click()
+    } else {
+      setFeedback('Выберите MP3-файлы: сканирование папок не поддерживается этим браузером.')
+      fileInputRef.current?.click()
+    }
   }
 
   const openPlaylistModal = (track = null) => {
     setPendingTrack(track)
     setPlaylistName('')
+    setPlaylistCover('')
     setContextMenu(null)
     setPlaylistModalOpen(true)
+  }
+
+  const selectPlaylistCover = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setFeedback('Выберите изображение для обложки.')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPlaylistCover(reader.result)
+      } else {
+        setFeedback('Не удалось прочитать изображение.')
+      }
+    }
+    reader.onerror = () => {
+      console.error('Unable to read the playlist cover:', reader.error)
+      setFeedback('Не удалось загрузить фото обложки.')
+    }
+    reader.readAsDataURL(file)
   }
 
   const createPlaylist = (event) => {
@@ -333,14 +392,16 @@ function MusicPlayer() {
     if (!name) return
 
     const playlist = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      id: createId(),
       name,
       trackIds: pendingTrack ? [pendingTrack.id] : [],
+      cover: playlistCover || undefined,
     }
     setPlaylists((existingPlaylists) => [...existingPlaylists, playlist])
-    setActiveView(playlist.id)
+    navigateToView(playlist.id)
     setPlaylistModalOpen(false)
     setPendingTrack(null)
+    setPlaylistCover('')
     setFeedback(pendingTrack ? `Трек добавлен в «${name}»` : `Плейлист «${name}» создан`)
   }
 
@@ -449,7 +510,7 @@ function MusicPlayer() {
     if (confirmAction.type === 'playlist') {
       const playlist = confirmAction.item
       setPlaylists((existingPlaylists) => existingPlaylists.filter((item) => item.id !== playlist.id))
-      if (activeView === playlist.id) setActiveView('all')
+      if (activeView === playlist.id) navigateToView('all')
       setFeedback(`Плейлист «${playlist.name}» удалён`)
     } else {
       const track = confirmAction.item
@@ -479,7 +540,8 @@ function MusicPlayer() {
     )))
   }
 
-  const title = activePlaylist ? activePlaylist.name : 'Все треки'
+  const isNewsView = activeView === 'news'
+  const title = activePlaylist ? activePlaylist.name : isNewsView ? 'Новости приложения' : 'Все треки'
   const trackDuration = currentTrack?.duration || 0
   const progressPercent = trackDuration > 0
     ? Math.min(100, (currentTime / trackDuration) * 100)
@@ -501,6 +563,25 @@ function MusicPlayer() {
     }
   }
 
+  const navigateToView = (view) => {
+    if (activeView === 'news' && view !== 'news' && hasUnreadNews && latestNewsId) {
+      setHasUnreadNews(false)
+      try {
+        window.localStorage.setItem(NEWS_READ_KEY, latestNewsId)
+      } catch (error) {
+        console.error('Unable to save news state:', error)
+        setFeedback('Новость отмечена прочитанной только до перезагрузки.')
+      }
+    }
+
+    setActiveViewState(view)
+  }
+
+  const openNews = () => {
+    navigateToView('news')
+    setSearchOpen(false)
+  }
+
   return (
     <>
       <S.GlobalStyle />
@@ -512,16 +593,38 @@ function MusicPlayer() {
           </S.Brand>
 
           <S.Navigation aria-label="Основная навигация">
-            <S.NavButton $active={activeView === 'all' && !searchOpen} onClick={() => { setActiveView('all'); setSearchOpen(false) }}>
+            <S.NavButton $active={activeView === 'all' && !searchOpen} onClick={() => { navigateToView('all'); setSearchOpen(false) }}>
               <Icon name="home" />Главная
             </S.NavButton>
-            <S.NavButton $active={searchOpen} onClick={() => setSearchOpen((open) => !open)}>
+            <S.NavButton
+              $active={searchOpen}
+              onClick={() => {
+                if (activeView === 'news') navigateToView('all')
+                setSearchOpen((open) => !open)
+              }}
+            >
               <Icon name="search" />Поиск
+            </S.NavButton>
+            <S.NavButton
+              $active={isNewsView}
+              onClick={openNews}
+            >
+              <Icon name="news" />Новости
             </S.NavButton>
           </S.Navigation>
 
+          <S.PlaylistHeading>
+            <span>Плейлисты</span>
+            <S.PlaylistCreateButton
+              aria-label="Создать плейлист"
+              title="Создать плейлист"
+              onClick={() => openPlaylistModal()}
+            >
+              <Icon name="plus" size={17} />
+            </S.PlaylistCreateButton>
+          </S.PlaylistHeading>
           <S.PlaylistList aria-label="Ваши плейлисты">
-            <S.PlaylistItem $active={activeView === 'all'} onClick={() => setActiveView('all')}>
+            <S.PlaylistItem $active={activeView === 'all'} onClick={() => navigateToView('all')}>
               <S.PlaylistCover $tone="all"><Icon name="music" size={17} /></S.PlaylistCover>
               <span><strong>Все треки</strong><small>{formatTrackCount(tracks.length)}</small></span>
             </S.PlaylistItem>
@@ -529,10 +632,14 @@ function MusicPlayer() {
               <S.PlaylistEntry key={playlist.id}>
                 <S.PlaylistItem
                   $active={activeView === playlist.id}
-                  onClick={() => setActiveView(playlist.id)}
+                  onClick={() => navigateToView(playlist.id)}
                   onContextMenu={(event) => handlePlaylistContextMenu(event, playlist)}
                 >
-                  <S.PlaylistCover $tone={index % 4}><Icon name="music" size={17} /></S.PlaylistCover>
+                  <S.PlaylistCover $tone={index % 4}>
+                    {playlist.cover
+                      ? <S.CoverImage src={playlist.cover} alt="" />
+                      : <Icon name="music" size={17} />}
+                  </S.PlaylistCover>
                   <span><strong>{playlist.name}</strong><small>{formatTrackCount(playlist.trackIds.length)}</small></span>
                 </S.PlaylistItem>
                 <S.PlaylistMore
@@ -568,13 +675,44 @@ function MusicPlayer() {
                   <Icon name="install" size={16} /> Установить
                 </S.InstallButton>
               )}
-              <S.UploadButton aria-label="Добавить треки" onClick={() => fileInputRef.current?.click()}>
-                <Icon name="plus" size={17} /> Добавить треки
+              <S.UploadButton aria-label="Найти MP3 в папке" onClick={openMusicFolder}>
+                <Icon name="folder" size={17} /> Найти MP3
               </S.UploadButton>
             </S.TopbarRight>
           </S.Topbar>
 
           <S.Content>
+            {feedback && <S.Toast role="status">{feedback}</S.Toast>}
+            {playbackError && <S.ErrorMessage role="alert">{playbackError}</S.ErrorMessage>}
+            {storageError && <S.PersistenceNotice role="alert">{storageError}</S.PersistenceNotice>}
+            {pwaError && <S.PersistenceNotice role="alert">{pwaError}</S.PersistenceNotice>}
+
+            {isNewsView ? (
+              <S.NewsPage>
+                <S.NewsHeader>
+                  <span>Обновления</span>
+                  <h1>Новости приложения</h1>
+                  <p>Здесь собраны новости и изменения Ryzhify.</p>
+                  <S.CurrentVersion>Текущая версия: v{CURRENT_APP_VERSION}</S.CurrentVersion>
+                </S.NewsHeader>
+                <S.NewsList>
+                  {appNews.map((article) => (
+                    <S.NewsArticle key={article.id}>
+                      {hasUnreadNews && article.id === latestNewsId && (
+                        <S.NewsIndicator role="status" aria-label="Новая новость" />
+                      )}
+                      <S.NewsArticleMeta>
+                        <S.NewsVersion>{article.version}</S.NewsVersion>
+                        <time dateTime={article.date}>{article.dateLabel}</time>
+                      </S.NewsArticleMeta>
+                      <h2>{article.title}</h2>
+                      <p>{article.message}</p>
+                    </S.NewsArticle>
+                  ))}
+                </S.NewsList>
+              </S.NewsPage>
+            ) : (
+              <>
             {searchOpen && (
               <S.SearchField>
                 <Icon name="search" />
@@ -594,7 +732,9 @@ function MusicPlayer() {
 
             <S.Hero $isPlaylist={Boolean(activePlaylist)}>
               <S.HeroCover $tone={activePlaylist ? playlists.indexOf(activePlaylist) % 4 : 'all'}>
-                <Icon name="music" size={42} />
+                {activePlaylist?.cover
+                  ? <S.CoverImage src={activePlaylist.cover} alt="" />
+                  : <Icon name="music" size={42} />}
               </S.HeroCover>
               <S.HeroInfo>
                 <span className="eyebrow">{activePlaylist ? 'Плейлист' : 'Медиатека'}</span>
@@ -618,11 +758,8 @@ function MusicPlayer() {
               >
                 <Icon name={isPlaying && visibleTracks.some((track) => track.id === currentTrackId) ? 'pause' : 'play'} size={22} />
               </S.PlayButton>
-              <S.QuietAction onClick={() => fileInputRef.current?.click()}>
-                <Icon name="plus" size={18} /> Добавить музыку
-              </S.QuietAction>
               {activePlaylist && (
-                <S.QuietAction onClick={() => setActiveView('all')}>Все треки</S.QuietAction>
+                <S.QuietAction onClick={() => navigateToView('all')}>Все треки</S.QuietAction>
               )}
               {activePlaylist && (
                 <S.QuietAction $danger onClick={() => requestPlaylistDelete(activePlaylist)}>
@@ -631,15 +768,10 @@ function MusicPlayer() {
               )}
             </S.TrackToolbar>
 
-            {feedback && <S.Toast role="status">{feedback}</S.Toast>}
-            {playbackError && <S.ErrorMessage role="alert">{playbackError}</S.ErrorMessage>}
-            {storageError && <S.PersistenceNotice role="alert">{storageError}</S.PersistenceNotice>}
-            {pwaError && <S.PersistenceNotice role="alert">{pwaError}</S.PersistenceNotice>}
-
             {visibleTracks.length ? (
               <S.TrackTable>
                 <S.TrackHeader>
-                  <span>#</span><span>Название</span><span>Файл</span><span>Длительность</span><span />
+                  <span>#</span><span>Название</span><span>Длительность</span><span />
                 </S.TrackHeader>
                 {visibleTracks.map((track, index) => (
                   <S.TrackRow
@@ -666,7 +798,6 @@ function MusicPlayer() {
                       <S.TrackArt $tone={index % 4}><Icon name="music" size={17} /></S.TrackArt>
                       <span><strong>{getTrackTitle(track)}</strong><small>{getTrackArtist(track)}</small></span>
                     </S.TrackName>
-                    <S.TrackFile>{track.fileName}</S.TrackFile>
                     <S.TrackDuration>{formatTime(track.duration)}</S.TrackDuration>
                     <S.TrackMore
                       aria-label={`Действия с треком ${getTrackTitle(track)} — ${getTrackArtist(track)}`}
@@ -685,13 +816,15 @@ function MusicPlayer() {
               <S.EmptyState>
                 <S.EmptyIcon><Icon name={searchQuery ? 'search' : 'music'} size={27} /></S.EmptyIcon>
                 <h2>{searchQuery ? 'Ничего не найдено' : activePlaylist ? 'Плейлист пока пуст' : 'Твоя музыка начинается здесь'}</h2>
-                <p>{searchQuery ? 'Попробуй изменить запрос.' : activePlaylist ? 'Добавь сюда треки через меню правой кнопки мыши.' : 'Загрузи MP3-файлы, чтобы собрать свою коллекцию.'}</p>
+                <p>{searchQuery ? 'Попробуй изменить запрос.' : activePlaylist ? 'Добавь сюда треки через меню правой кнопки мыши.' : 'Выбери папку с музыкой — приложение найдёт MP3-файлы, в том числе во вложенных папках.'}</p>
                 {!searchQuery && !activePlaylist && (
-                  <S.EmptyUpload onClick={() => fileInputRef.current?.click()}>
-                    <Icon name="plus" size={18} /> Загрузить музыку
+                  <S.EmptyUpload onClick={openMusicFolder}>
+                    <Icon name="folder" size={18} /> Найти музыку в папке
                   </S.EmptyUpload>
                 )}
               </S.EmptyState>
+            )}
+              </>
             )}
           </S.Content>
         </S.MainColumn>
@@ -782,6 +915,18 @@ function MusicPlayer() {
             event.target.value = ''
           }}
         />
+        <input
+          ref={folderInputRef}
+          type="file"
+          accept=".mp3,audio/mpeg,audio/mp3"
+          multiple
+          webkitdirectory=""
+          hidden
+          onChange={(event) => {
+            addFiles(event.target.files, 'folder')
+            event.target.value = ''
+          }}
+        />
         <audio
           ref={audioRef}
           src={currentTrack?.url}
@@ -810,7 +955,11 @@ function MusicPlayer() {
                   <S.ContextTitle>Добавить в плейлист</S.ContextTitle>
                   {playlists.length ? playlists.map((playlist, index) => (
                     <S.ContextItem key={playlist.id} onClick={() => handleContextAdd(playlist, contextMenu.track)}>
-                      <S.PlaylistCover $tone={index % 4} $small><Icon name="music" size={14} /></S.PlaylistCover>
+                      <S.PlaylistCover $tone={index % 4} $small>
+                        {playlist.cover
+                          ? <S.CoverImage src={playlist.cover} alt="" />
+                          : <Icon name="music" size={14} />}
+                      </S.PlaylistCover>
                       <span>{playlist.name}</span>
                       {playlist.trackIds.includes(contextMenu.track.id) && <Icon name="check" size={16} />}
                     </S.ContextItem>
@@ -873,6 +1022,21 @@ function MusicPlayer() {
                 placeholder="Например, Вечерний вайб"
                 maxLength={60}
                 required
+              />
+              <S.CoverPicker htmlFor="playlist-cover">
+                <S.CoverPreview>
+                  {playlistCover
+                    ? <S.CoverImage src={playlistCover} alt="" />
+                    : <Icon name="image" size={22} />}
+                </S.CoverPreview>
+                <span>{playlistCover ? 'Изменить фото обложки' : 'Добавить фото обложки'}</span>
+              </S.CoverPicker>
+              <input
+                id="playlist-cover"
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={selectPlaylistCover}
               />
               <S.CreateButton type="submit" disabled={!playlistName.trim()}>Создать плейлист</S.CreateButton>
             </S.PlaylistModal>
